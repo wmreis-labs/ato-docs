@@ -29,3 +29,10 @@ Domínio de referência: `ato.testto.com.br`
 ## Escolha de repositório
 
 Este site vive em **`wmreis-labs/ato-docs`**, alinhado ao padrão da org (um `*-docs` por produto).
+
+## Mudanças
+
+| Data | Documento |
+| --- | --- |
+| 2026-11-30 | [Agente que aprende (serviço)](mudancas/design/2026-11-30-agente-que-aprende.md) |
+| 2026-11-30 | [Conhecimento e aprendizados (tela)](mudancas/design/2026-11-30-conhecimento-e-aprendizados.md) |
