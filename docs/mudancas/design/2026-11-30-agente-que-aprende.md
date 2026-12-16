@@ -1,6 +1,6 @@
 # Design: agente que pergunta até entender e aprende com a equipe
 
-**Status:** aceita em 2026-11-30
+**Status:** aceita em 2026-11-30; fase D aberta em 2026-12-16
 **Decisão:** [ADR do agente que aprende](https://wmreis-labs.github.io/wmreis-docs/mudancas/adr/2026-11-30-agente-que-aprende/)
 **Tela:** [Conhecimento e aprendizados](2026-11-30-conhecimento-e-aprendizados.md)
 **Código:** `airtestto` (`packages/ato-console-api`, `packages/ato-agent`) e `ato-console`
@@ -116,6 +116,51 @@ Entram os itens `ativo` não vencidos: todos os `apelido` e até 8 `fato` com ma
 - **Medida:** quando a equipe envia uma mensagem depois de uma sugestão na mesma conversa, o ATO soma em `USAGE#summary`: `sugestoes`, `enviadasSemEdicao` (semelhança ≥ 0,9), `enviadasComEdicao`. `GET /usage` devolve os três.
 - **Aprovação automática:** `KNOWSETTINGS` (`pk=TENANT#<empresa>`, `sk=KNOWSETTINGS`) com `autoApprove`. Padrão vazio.
 
+## Fase D: aprender com a edição (airtestto #516)
+
+A edição do operador é o sinal mais direto do que a sugestão errou. A fase D usa esse sinal na hora, sem esperar o encerramento, e traz para o turno exemplos reais da própria empresa.
+
+### Sugestão editada vira proposta
+
+Quando a equipe envia depois de uma sugestão e a medida da fase C classifica o envio como **com edição**, o ATO chama `AtoConsole-ExtractLearnings` sem esperar, com `{ tenantId, conversationId, par: { antes, depois } }`. A extração usa só esse par (sugerido × enviado), com as mesmas regras de dado pessoal e disponibilidade. A proposta guarda em `evidence` a diferença: `Sugerido: "…" / Enviado: "…"` (até 300 caracteres). O encerramento continua extraindo da conversa inteira; título repetido não grava de novo.
+
+### Aprovação automática com trava
+
+`autoApprove` continua sendo a escolha da empresa por tipo. Por cima dele, o código aplica a trava:
+
+| Tipo | Entra ativo sozinho quando |
+| --- | --- |
+| `apelido`, `estilo` | o tipo está em `autoApprove` |
+| `fato` | o tipo está em `autoApprove` **e** um fato parecido já foi proposto em outra conversa (2 ou mais conversas). O item antigo é aprovado e o novo não é gravado |
+| qualquer tipo que fale de preço, valor, desconto, sinal, multa, cancelamento, contrato, pagamento ou orçamento, ou que traga data marcada (`12/12`, `2026-12-12`); fato e apelido também quando falam de data ou prazo | nunca: fica `proposto` para uma pessoa aprovar. Estilo pode pedir a data ao cliente |
+
+Item aprovado assim tem `approvedBy = "automatico"` e pode ser editado ou descartado na tela Conhecimento.
+
+### Exemplos reais no turno
+
+Registro `ato-conversation`, `pk=TENANT#<empresa>`, `sk=EXAMPLE#<id>`:
+
+| Campo | Valor |
+| --- | --- |
+| `pergunta` | mensagens do cliente desde a última resposta, até 500 caracteres |
+| `resposta` | o texto enviado sem edição, até 500 caracteres |
+| `embedding` | vetor do Cohere Embed v4 (`cohere.embed-v4:0`, 512 dimensões, `search_document`), em binário float32 |
+| `conversationId`, `createdAt` | origem |
+
+- **Quando grava:** a medida classifica o envio como **sem edição**. Não grava se a pergunta ou a resposta tem data, valor, telefone, e-mail ou documento, nem se fala de disponibilidade (livre, ocupado, disponível, reservado, vaga), que vem da agenda. Exemplo quase igual a um já guardado não repete.
+- **No turno:** o texto do cliente vira embedding (`search_query`); entre os 200 exemplos mais recentes da empresa, até 3 com cosseno ≥ 0,45 entram no prompt como "Respostas que a equipe já enviou em casos parecidos", depois do estilo. Falha do embedding não atrapalha o turno: segue sem exemplos. O limiar vem de medida no Cohere Embed v4 em português: paráfrases entre 0,48 e 0,71, perguntas sem relação abaixo de 0,37.
+- **Não é fonte:** o texto dos exemplos fica fora da conferência de fontes da fase A (#587). Exemplo mostra o jeito de responder; fato só vale do conhecimento, das instruções, da conversa ou de uma consulta.
+
+### Uso por semana
+
+Além de `USAGE#summary`, a medida soma os mesmos contadores em `sk=USAGE#WEEK#AAAA-Www` (semana ISO no fuso de Brasília). `GET /usage` passa a devolver também:
+
+```json
+{ "semanas": [ { "semana": "2026-W51", "sugestoes": 12, "enviadasSemEdicao": 7, "enviadasComEdicao": 5 } ] }
+```
+
+com as últimas 8 semanas, da mais antiga para a mais recente.
+
 ## Fora
 
-Embeddings. Aprender com conversa de outra empresa. Agente enviando sozinho em modo `ON` sem a política da empresa.
+Ajuste fino de modelo. Aprender com conversa de outra empresa. Agente enviando sozinho em modo `ON` sem a política da empresa.
