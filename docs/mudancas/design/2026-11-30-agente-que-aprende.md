@@ -132,7 +132,7 @@ Quando a equipe envia depois de uma sugestão e a medida da fase C classifica o 
 | --- | --- |
 | `apelido`, `estilo` | o tipo está em `autoApprove` |
 | `fato` | o tipo está em `autoApprove` **e** um fato parecido já foi proposto em outra conversa (2 ou mais conversas). O item antigo é aprovado e o novo não é gravado |
-| qualquer tipo que fale de preço, valor, desconto, data, prazo, sinal, multa, cancelamento ou contrato | nunca: fica `proposto` para uma pessoa aprovar |
+| qualquer tipo que fale de preço, valor, desconto, sinal, multa, cancelamento, contrato, pagamento ou orçamento, ou que traga data marcada (`12/12`, `2026-12-12`); fato e apelido também quando falam de data ou prazo | nunca: fica `proposto` para uma pessoa aprovar. Estilo pode pedir a data ao cliente |
 
 Item aprovado assim tem `approvedBy = "automatico"` e pode ser editado ou descartado na tela Conhecimento.
 
@@ -147,8 +147,8 @@ Registro `ato-conversation`, `pk=TENANT#<empresa>`, `sk=EXAMPLE#<id>`:
 | `embedding` | vetor do Cohere Embed v4 (`cohere.embed-v4:0`, 512 dimensões, `search_document`), em binário float32 |
 | `conversationId`, `createdAt` | origem |
 
-- **Quando grava:** a medida classifica o envio como **sem edição**. Não grava se a pergunta ou a resposta tem data, valor, telefone, e-mail ou documento, nem se a resposta veio de uma consulta à agenda.
-- **No turno:** o texto do cliente vira embedding (`search_query`); entre os 200 exemplos mais recentes da empresa, até 3 com cosseno ≥ 0,5 entram no prompt como "Respostas que a equipe já enviou em casos parecidos", depois do estilo. Falha do embedding não atrapalha o turno: segue sem exemplos.
+- **Quando grava:** a medida classifica o envio como **sem edição**. Não grava se a pergunta ou a resposta tem data, valor, telefone, e-mail ou documento, nem se fala de disponibilidade (livre, ocupado, disponível, reservado, vaga), que vem da agenda. Exemplo quase igual a um já guardado não repete.
+- **No turno:** o texto do cliente vira embedding (`search_query`); entre os 200 exemplos mais recentes da empresa, até 3 com cosseno ≥ 0,45 entram no prompt como "Respostas que a equipe já enviou em casos parecidos", depois do estilo. Falha do embedding não atrapalha o turno: segue sem exemplos. O limiar vem de medida no Cohere Embed v4 em português: paráfrases entre 0,48 e 0,71, perguntas sem relação abaixo de 0,37.
 - **Não é fonte:** o texto dos exemplos fica fora da conferência de fontes da fase A (#587). Exemplo mostra o jeito de responder; fato só vale do conhecimento, das instruções, da conversa ou de uma consulta.
 
 ### Uso por semana
